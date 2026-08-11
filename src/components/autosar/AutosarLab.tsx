@@ -2,10 +2,12 @@
 
 import { useEffect, useCallback } from "react";
 import { useAutosarSimulation } from "@/hooks/useAutosarSimulation";
+import { useApplicationLayer } from "@/hooks/useApplicationLayer";
 import { useLayerExplorer } from "@/hooks/useLayerExplorer";
 import { useSwc1Studio } from "@/hooks/useSwc1Studio";
 import { SIMULATION_LAYER_MODULE } from "@/lib/autosar/modules";
-import type { SignalPathNodeId } from "@/lib/autosar/types";
+import type { ApplicationTopicId, SignalPathNodeId } from "@/lib/autosar/types";
+import { ApplicationLayerWorkspace } from "./application/ApplicationLayerWorkspace";
 import { ArchitectureVisualizer } from "./ArchitectureVisualizer";
 import { ArchitectureRulePanel } from "./ArchitectureRulePanel";
 import { ContextPanel } from "./ContextPanel";
@@ -40,6 +42,13 @@ export function AutosarLab() {
     setLampCommandValue,
   } = useAutosarSimulation();
 
+  const applicationLayer = useApplicationLayer(
+    lampRequest,
+    autoRunning,
+    appendTrace,
+    setLampCommandValue
+  );
+
   const studio = useSwc1Studio(lampRequest, appendTrace, setLampCommandValue);
 
   const explorer = useLayerExplorer();
@@ -59,22 +68,50 @@ export function AutosarLab() {
   } = explorer;
 
   const simulationActive = isSimulationActive(simulationState, autoRunning);
+  const useApplicationStepping =
+    applicationLayer.isOpen && executionMode === "step";
+
+  const effectiveCanStep = useApplicationStepping
+    ? applicationLayer.canStepJourney && executionMode === "step"
+    : canStep;
+
+  const effectiveStepDetails = useApplicationStepping
+    ? applicationLayer.currentJourneyDetails
+    : currentStepDetails;
+
+  const effectiveStudioOpen = studio.isOpen;
+  const effectiveStudioLocation = applicationLayer.isOpen
+    ? applicationLayer.studioLocation
+    : studio.signalLocation;
 
   const handleReset = useCallback(() => {
     reset();
     clearSelection();
     studio.resetStudioExecution();
-  }, [reset, clearSelection, studio]);
+    applicationLayer.resetJourney();
+  }, [reset, clearSelection, studio, applicationLayer]);
 
   useEffect(() => {
-    if (currentNodeId && simulationState !== "idle" && !studio.isOpen) {
+    if (
+      currentNodeId &&
+      simulationState !== "idle" &&
+      !studio.isOpen &&
+      !applicationLayer.isOpen
+    ) {
       expandLayer(currentNodeId);
       const primaryModule = SIMULATION_LAYER_MODULE[currentNodeId];
       if (primaryModule) {
         selectModule(primaryModule);
       }
     }
-  }, [currentNodeId, simulationState, expandLayer, selectModule, studio.isOpen]);
+  }, [
+    currentNodeId,
+    simulationState,
+    expandLayer,
+    selectModule,
+    studio.isOpen,
+    applicationLayer.isOpen,
+  ]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -94,7 +131,13 @@ export function AutosarLab() {
         return;
       }
       if (event.key === "ArrowRight") {
-        if (canStep) stepSimulation();
+        if (effectiveCanStep) {
+          if (useApplicationStepping) {
+            applicationLayer.stepJourney();
+          } else {
+            stepSimulation();
+          }
+        }
         return;
       }
       if (event.key === "r" || event.key === "R") {
@@ -104,13 +147,36 @@ export function AutosarLab() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canRun, canStep, runSignal, stepSimulation, handleReset]);
+  }, [
+    canRun,
+    effectiveCanStep,
+    useApplicationStepping,
+    runSignal,
+    stepSimulation,
+    applicationLayer,
+    handleReset,
+  ]);
 
   const handleLayerClick = (layerId: SignalPathNodeId) => {
-    selectLayer(layerId);
     if (layerId === "swc1") {
+      applicationLayer.openApplicationLayer("overview");
       expandLayer("swc1");
+      return;
     }
+    selectLayer(layerId);
+  };
+
+  const handleOpenApplicationLayer = () => {
+    expandLayer("swc1");
+    setViewMode("explore");
+    applicationLayer.openApplicationLayer("overview");
+  };
+
+  const handleApplicationSearchSelect = (topicId: string) => {
+    applicationLayer.openApplicationLayer(topicId as ApplicationTopicId);
+    expandLayer("swc1");
+    setViewMode("explore");
+    setSearchQuery("");
   };
 
   const handleOpenStudio = () => {
@@ -125,12 +191,31 @@ export function AutosarLab() {
     selectModule(moduleId);
     setSearchQuery("");
     if (layerId === "swc1" || moduleId === "swc1" || moduleId === "swc1_main") {
-      studio.openStudio();
+      applicationLayer.openApplicationLayer(
+        moduleId === "swc1_main" ? "runnable" : "swc1"
+      );
+    }
+  };
+
+  const handleStep = () => {
+    if (useApplicationStepping) {
+      applicationLayer.stepJourney();
+    } else {
+      stepSimulation();
     }
   };
 
   const isExecutionIdle =
-    simulationState === "idle" && stepIndex < 0 && !autoRunning;
+    !useApplicationStepping &&
+    simulationState === "idle" &&
+    stepIndex < 0 &&
+    !autoRunning;
+
+  const centerLabel = applicationLayer.isOpen
+    ? "Application Layer"
+    : studio.isOpen
+      ? "SWC1 Studio"
+      : "Architecture visualizer";
 
   return (
     <div className="neon-lab">
@@ -152,10 +237,10 @@ export function AutosarLab() {
                 executionMode={executionMode}
                 autoRunning={autoRunning}
                 canRun={canRun}
-                canStep={canStep}
+                canStep={effectiveCanStep}
                 onToggleRequest={toggleLampRequest}
                 onRun={runSignal}
-                onStep={stepSimulation}
+                onStep={handleStep}
                 onReset={handleReset}
                 onExecutionModeChange={setExecutionMode}
               />
@@ -171,10 +256,10 @@ export function AutosarLab() {
                   executionMode={executionMode}
                   autoRunning={autoRunning}
                   canRun={canRun}
-                  canStep={canStep}
+                  canStep={effectiveCanStep}
                   onToggleRequest={toggleLampRequest}
                   onRun={runSignal}
-                  onStep={stepSimulation}
+                  onStep={handleStep}
                   onReset={handleReset}
                   onExecutionModeChange={setExecutionMode}
                 />
@@ -186,10 +271,28 @@ export function AutosarLab() {
 
               <section
                 className="autosar-panel autosar-panel-glow relative min-h-[420px] rounded-lg p-4 sm:p-6 lg:min-h-[560px]"
-                aria-label={studio.isOpen ? "SWC1 Studio" : "Architecture visualizer"}
+                aria-label={centerLabel}
               >
                 <div className="pointer-events-none absolute inset-0 rounded-lg bg-[radial-gradient(ellipse_at_center,rgba(0,212,255,0.04)_0%,transparent_70%)]" />
-                {studio.isOpen ? (
+                {applicationLayer.isOpen ? (
+                  <ApplicationLayerWorkspace
+                    workspaceMode={applicationLayer.workspaceMode}
+                    selectedTopic={applicationLayer.selectedTopic}
+                    lampRequest={lampRequest}
+                    lampCommand={lampCommand}
+                    journeyStepIndex={applicationLayer.journeyStepIndex}
+                    focusId={applicationLayer.focusId}
+                    executionState={applicationLayer.executionState}
+                    sensorActuatorView={applicationLayer.sensorActuatorView}
+                    journeyComplete={applicationLayer.journeyComplete}
+                    currentJourneyDetails={applicationLayer.currentJourneyDetails}
+                    onWorkspaceModeChange={applicationLayer.setWorkspaceMode}
+                    onSelectTopic={applicationLayer.selectTopic}
+                    onStartJourney={applicationLayer.startJourney}
+                    onSetSensorActuatorView={applicationLayer.setSensorActuatorView}
+                    onClose={applicationLayer.closeApplicationLayer}
+                  />
+                ) : studio.isOpen ? (
                   <Swc1Studio
                     lampRequest={lampRequest}
                     lampCommand={lampCommand}
@@ -223,19 +326,21 @@ export function AutosarLab() {
                       onViewModeChange={setViewMode}
                       onSearchChange={setSearchQuery}
                       onSearchSelect={handleSearchSelect}
+                      onApplicationSearchSelect={handleApplicationSearchSelect}
                       onLayerClick={handleLayerClick}
                       onModuleClick={selectModule}
                       onOpenSwc1Studio={handleOpenStudio}
+                      onOpenApplicationLayer={handleOpenApplicationLayer}
                     />
                   </>
                 )}
               </section>
 
               <div className="space-y-4">
-                {!studio.isOpen && (
+                {!studio.isOpen && !applicationLayer.isOpen && (
                   <>
                     <StepExecutionPanel
-                      details={currentStepDetails}
+                      details={effectiveStepDetails}
                       isIdle={isExecutionIdle}
                     />
                     <ModuleDetailPanel
@@ -252,15 +357,28 @@ export function AutosarLab() {
                     />
                   </>
                 )}
+                {applicationLayer.isOpen && (
+                  <StepExecutionPanel
+                    details={effectiveStepDetails}
+                    isIdle={
+                      applicationLayer.journeyStepIndex < 0 &&
+                      !applicationLayer.journeyActive
+                    }
+                  />
+                )}
                 <SignalInspector
                   lampRequest={lampRequest}
                   lampCommand={lampCommand}
                   currentNodeId={currentNodeId}
                   simulationState={simulationState}
-                  stepIndex={stepIndex}
-                  currentStepDetails={currentStepDetails}
-                  studioOpen={studio.isOpen}
-                  studioSignalLocation={studio.signalLocation}
+                  stepIndex={
+                    useApplicationStepping
+                      ? applicationLayer.journeyStepIndex
+                      : stepIndex
+                  }
+                  currentStepDetails={effectiveStepDetails}
+                  studioOpen={effectiveStudioOpen || applicationLayer.isOpen}
+                  studioSignalLocation={effectiveStudioLocation}
                 />
                 <div className="lg:hidden">
                   <ArchitectureRulePanel

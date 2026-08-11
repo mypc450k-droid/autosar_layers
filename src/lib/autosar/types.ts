@@ -210,3 +210,121 @@ export interface StudioSignalInspectorInfo {
   destination: string;
   currentLocation: string;
 }
+
+export type ApplicationWorkspaceMode = "overview" | "explore";
+
+export type ApplicationTopicId =
+  | "overview"
+  | "swc1"
+  | "runnable"
+  | "signals"
+  | "ports"
+  | "interfaces"
+  | "events"
+  | "sensor"
+  | "actuator"
+  | "complex-driver"
+  | "boundary"
+  | "rte-boundary"
+  | "communication"
+  | "why-autosar"
+  | "sensor-vs-actuator"
+  | "swc-vs-cdd"
+  | "journey";
+
+export type ApplicationJourneyFocusId =
+  | "driver"
+  | "lamp_request"
+  | "swc1_main"
+  | "lamp_command"
+  | "pport_lamp_command"
+  | "rte_boundary"
+  | "interface"
+  | "rport_driver_request";
+
+export interface ApplicationLayerDefinition {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  why: string;
+  conceptualLearning: boolean;
+  softwareComponentStyle: string;
+  layeredStyleBelow: string;
+}
+
+export interface SoftwareComponentModel extends SwcDefinition {
+  purpose: string;
+  educationalSimulation: boolean;
+}
+
+export interface SensorActuatorComponent {
+  id: string;
+  name: string;
+  kind: "sensor" | "actuator";
+  title: string;
+  description: string;
+  educationalExample: boolean;
+  abstractionWhy: string;
+  sourceNote: string;
+  flow: string[];
+}
+
+export interface ApplicationComplexDriver {
+  id: string;
+  name: string;
+  description: string;
+  sourceExamples: string[];
+  spansNote: string;
+  educationalSimulation: boolean;
+  connections: string[];
+}
+
+export interface ApplicationInterfaceType {
+  id: string;
+  name: string;
+  whatIsIt: string;
+  whereUsed: string;
+  simpleExample: string | null;
+  sourceSupported: boolean;
+}
+
+export interface ApplicationLearningTopic {
+  id: string;
+  order: number;
+  title: string;
+  topicId: ApplicationTopicId;
+}
+
+export interface ApplicationJourneyStep {
+  id: string;
+  stepNumber: number;
+  title: string;
+  focusId: ApplicationJourneyFocusId;
+  stage: string;
+  explanation: string;
+  signal: string;
+  valueHint: string;
+  trace: TraceEvent;
+  lampCommand?: LampValue;
+  studioLocation?: StudioSignalLocation;
+  executionState?: RunnableExecutionState;
+  educationalSimulation: boolean;
+}
+
+export interface ApplicationSearchEntry {
+  id: string;
+  label: string;
+  topicId: ApplicationTopicId;
+  keywords: string[];
+}
+
+export type ApplicationSearchResultKind = "module" | "application";
+
+export interface UnifiedSearchResult {
+  kind: ApplicationSearchResultKind;
+  label: string;
+  moduleId?: AutosarModuleId;
+  layerId?: SignalPathNodeId;
+  topicId?: ApplicationTopicId;
+}

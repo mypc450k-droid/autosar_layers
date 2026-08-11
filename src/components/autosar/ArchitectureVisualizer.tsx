@@ -37,6 +37,8 @@ interface ArchitectureVisualizerProps {
   onLayerClick: (id: SignalPathNodeId) => void;
   onModuleClick: (moduleId: AutosarModuleId) => void;
   onOpenSwc1Studio?: () => void;
+  onOpenApplicationLayer?: () => void;
+  onApplicationSearchSelect?: (topicId: string) => void;
 }
 
 const NODE_SUBTITLES: Partial<Record<SignalPathNodeId, string>> = {
@@ -70,6 +72,8 @@ export function ArchitectureVisualizer({
   onLayerClick,
   onModuleClick,
   onOpenSwc1Studio,
+  onOpenApplicationLayer,
+  onApplicationSearchSelect,
 }: ArchitectureVisualizerProps) {
   const activeNodeId =
     currentNodeId ?? simulationStateToNodeId(simulationState);
@@ -92,6 +96,7 @@ export function ArchitectureVisualizer({
         onViewModeChange={onViewModeChange}
         onSearchChange={onSearchChange}
         onSearchSelect={onSearchSelect}
+        onApplicationSearchSelect={onApplicationSearchSelect}
       />
 
       <div className="mb-4 text-center">
@@ -148,6 +153,18 @@ export function ArchitectureVisualizer({
               onModuleClick={onModuleClick}
               onOpenStudio={nodeId === "swc1" ? onOpenSwc1Studio : undefined}
             />
+            {nodeId === "swc1" && onOpenApplicationLayer && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenApplicationLayer();
+                }}
+                className="mt-2 w-full max-w-lg rounded border border-[var(--autosar-violet)]/50 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--autosar-violet)] hover:bg-[rgba(139,92,246,0.08)]"
+              >
+                Enter Application Layer
+              </button>
+            )}
             {pathIndex < SIGNAL_PATH.length - 1 &&
               (viewMode === "explore" ||
                 OVERVIEW_LAYER_IDS.includes(
