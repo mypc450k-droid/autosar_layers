@@ -29,6 +29,26 @@ export type SignalPathNodeId =
   | "microcontroller"
   | "cabin-lamp";
 
+export type JourneyId = "cabin-lamp-local-io" | "can-communication";
+
+export type ExplorerViewMode = "overview" | "explore";
+
+export type AutosarModuleId = string;
+
+export interface AutosarModule {
+  id: AutosarModuleId;
+  name: string;
+  parentLayerId: SignalPathNodeId;
+  category: string;
+  role: string;
+  description?: string;
+  participatesInJourneys: JourneyId[];
+  nextJourney?: JourneyId;
+  nextJourneyLabel?: string;
+  interfaces?: string[];
+  conceptualApi?: boolean;
+}
+
 export interface AutosarNode {
   id: SignalPathNodeId;
   name: string;
@@ -36,6 +56,7 @@ export interface AutosarNode {
   layerLabel: string;
   description: string;
   simpleExplanation: string;
+  why?: string;
   whatIsIt?: string;
   whyHere?: string;
   whatDoesItDo?: string;
@@ -43,6 +64,8 @@ export interface AutosarNode {
   outputs?: string[];
   children?: string[];
   detailLines?: string[];
+  moduleIds?: AutosarModuleId[];
+  overviewLabel?: string;
 }
 
 export interface TraceEvent {
@@ -56,6 +79,7 @@ export interface SimulationStep {
   delayMs: number;
   trace: TraceEvent;
   lampCommand?: LampValue;
+  activeModuleId?: AutosarModuleId;
 }
 
 export interface SignalStatusInfo {
@@ -64,4 +88,10 @@ export interface SignalStatusInfo {
   value: LampValue;
   direction: "DOWN";
   next: string | null;
+}
+
+export interface ModuleSearchResult {
+  moduleId: AutosarModuleId;
+  layerId: SignalPathNodeId;
+  module: AutosarModule;
 }

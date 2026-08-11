@@ -1,31 +1,42 @@
 import type { LampValue, SimulationState } from "@/lib/autosar/types";
-import type { SignalPathNodeId } from "@/lib/autosar/types";
+import type { AutosarModuleId, SignalPathNodeId } from "@/lib/autosar/types";
 import { LayerIcon } from "./LayerIcon";
+import { LayerModulesGrid } from "./LayerModulesGrid";
 
 interface LayerBlockProps {
   id: SignalPathNodeId;
   layerLabel: string;
   name: string;
+  displayName?: string;
   subtitle?: string;
   isActive: boolean;
   isCurrent: boolean;
   isCompleted: boolean;
+  isSelected: boolean;
+  isExpanded: boolean;
+  showModules: boolean;
   simulationState: SimulationState;
   showSwcDetails?: boolean;
   lampRequest?: LampValue;
   lampCommand?: LampValue;
   cabinLampOn?: boolean;
-  childrenLabels?: string[];
+  selectedModuleId?: AutosarModuleId | null;
+  activeModuleIds?: AutosarModuleId[];
   onClick: (id: SignalPathNodeId) => void;
+  onModuleClick: (moduleId: AutosarModuleId) => void;
 }
 
 function getLayerStatus(
   isCurrent: boolean,
   isCompleted: boolean,
+  isSelected: boolean,
   simulationState: SimulationState
 ): { label: string; className: string } {
   if (isCurrent) {
     return { label: "● ACTIVE", className: "text-[var(--autosar-signal)]" };
+  }
+  if (isSelected) {
+    return { label: "● SELECTED", className: "text-[var(--autosar-violet)]" };
   }
   if (isCompleted || simulationState === "completed") {
     return { label: "✓ DONE", className: "text-[var(--autosar-success)]" };
@@ -37,19 +48,31 @@ export function LayerBlock({
   id,
   layerLabel,
   name,
+  displayName,
   subtitle,
   isActive,
   isCurrent,
   isCompleted,
+  isSelected,
+  isExpanded,
+  showModules,
   simulationState,
   showSwcDetails = false,
   lampRequest = "OFF",
   lampCommand = "OFF",
   cabinLampOn = false,
-  childrenLabels,
+  selectedModuleId = null,
+  activeModuleIds = [],
   onClick,
+  onModuleClick,
 }: LayerBlockProps) {
-  const status = getLayerStatus(isCurrent, isCompleted, simulationState);
+  const status = getLayerStatus(
+    isCurrent,
+    isCompleted,
+    isSelected,
+    simulationState
+  );
+  const title = displayName ?? name;
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -59,13 +82,17 @@ export function LayerBlock({
         className={[
           "autosar-layer-block group relative w-full max-w-lg text-left",
           isCurrent ? "autosar-layer-current" : "",
-          isCompleted && !isCurrent ? "autosar-layer-completed" : "",
-          isActive && !isCurrent ? "autosar-layer-active" : "",
-          !isActive && !isCompleted && !isCurrent ? "autosar-layer-idle" : "",
+          isSelected && !isCurrent ? "border-[var(--autosar-violet)] shadow-[0_0_20px_rgba(139,92,246,0.15)]" : "",
+          isCompleted && !isCurrent && !isSelected ? "autosar-layer-completed" : "",
+          isActive && !isCurrent && !isSelected ? "autosar-layer-active" : "",
+          !isActive && !isCompleted && !isCurrent && !isSelected
+            ? "autosar-layer-idle"
+            : "",
         ]
           .filter(Boolean)
           .join(" ")}
         aria-current={isCurrent ? "step" : undefined}
+        aria-expanded={isExpanded}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -82,9 +109,9 @@ export function LayerBlock({
         <div className="mt-2 flex items-center justify-between gap-2">
           <div>
             <span className="font-mono text-base font-semibold text-[var(--autosar-text)]">
-              {name}
+              {title}
             </span>
-            {subtitle && (
+            {subtitle && !showModules && (
               <p className="font-mono text-[10px] text-[var(--autosar-muted)]">
                 {subtitle}
               </p>
@@ -98,7 +125,7 @@ export function LayerBlock({
           )}
         </div>
 
-        {showSwcDetails && (
+        {showSwcDetails && showModules && (
           <div className="mt-3 space-y-1 border-t border-[var(--autosar-border-dim)] pt-3 font-mono text-[11px]">
             <div>
               <span className="text-[var(--autosar-muted)]">Runnable </span>
@@ -119,12 +146,13 @@ export function LayerBlock({
           </div>
         )}
 
-        {childrenLabels && childrenLabels.length > 0 && (
-          <div className="mt-2 space-y-0.5 font-mono text-[11px] text-[var(--autosar-muted)]">
-            {childrenLabels.map((label) => (
-              <div key={label} className="pl-2">└── {label}</div>
-            ))}
-          </div>
+        {showModules && isExpanded && (
+          <LayerModulesGrid
+            layerId={id}
+            selectedModuleId={selectedModuleId}
+            activeModuleIds={activeModuleIds}
+            onModuleClick={onModuleClick}
+          />
         )}
 
         {id === "cabin-lamp" && (
