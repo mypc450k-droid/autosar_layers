@@ -32,6 +32,7 @@ interface ArchitectureVisualizerProps {
   onSearchSelect: (moduleId: string, layerId: string) => void;
   onLayerClick: (id: SignalPathNodeId) => void;
   onModuleClick: (moduleId: AutosarModuleId) => void;
+  onOpenSwc1Studio?: () => void;
 }
 
 const NODE_SUBTITLES: Partial<Record<SignalPathNodeId, string>> = {
@@ -63,6 +64,7 @@ export function ArchitectureVisualizer({
   onSearchSelect,
   onLayerClick,
   onModuleClick,
+  onOpenSwc1Studio,
 }: ArchitectureVisualizerProps) {
   const activeNodeId =
     currentNodeId ?? simulationStateToNodeId(simulationState);
@@ -148,6 +150,7 @@ export function ArchitectureVisualizer({
               activeModuleIds={activeModuleIds}
               onClick={onLayerClick}
               onModuleClick={onModuleClick}
+              onOpenStudio={nodeId === "swc1" ? onOpenSwc1Studio : undefined}
             />
             {pathIndex < SIGNAL_PATH.length - 1 &&
               (viewMode === "explore" ||

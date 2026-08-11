@@ -8,7 +8,7 @@ import {
 } from "@/lib/autosar/simulation";
 
 const ANIMATION_TIME_SCALE = 5;
-import type { LampValue, SignalPathNodeId, SimulationState } from "@/lib/autosar/types";
+import type { LampValue, SignalPathNodeId, SimulationState, TraceEvent } from "@/lib/autosar/types";
 
 export function useAutosarSimulation() {
   const [lampRequest, setLampRequest] = useState<LampValue>("OFF");
@@ -47,6 +47,14 @@ export function useAutosarSimulation() {
     setTraceEvents(idle.traceEvents);
     setCabinLampOn(idle.cabinLampOn);
   }, [clearTimeouts]);
+
+  const appendTrace = useCallback((events: TraceEvent[]) => {
+    setTraceEvents((prev) => [...prev, ...events]);
+  }, []);
+
+  const setLampCommandValue = useCallback((value: LampValue) => {
+    setLampCommand(value);
+  }, []);
 
   const runSignal = useCallback(() => {
     if (!canRunSignal(lampRequest, simulationState)) return;
@@ -109,6 +117,8 @@ export function useAutosarSimulation() {
     toggleLampRequest,
     runSignal,
     reset,
+    appendTrace,
+    setLampCommandValue,
     selectNode,
     closeInfoPanel,
   };

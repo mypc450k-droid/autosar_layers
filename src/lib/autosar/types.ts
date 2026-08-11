@@ -95,3 +95,88 @@ export interface ModuleSearchResult {
   layerId: SignalPathNodeId;
   module: AutosarModule;
 }
+
+export type RunnableExecutionState =
+  | "idle"
+  | "triggered"
+  | "running"
+  | "output_generated"
+  | "completed";
+
+export type StudioSignalLocation =
+  | "driver"
+  | "r-port"
+  | "interface"
+  | "swc1"
+  | "swc1_main"
+  | "p-port"
+  | "rte"
+  | null;
+
+export type PortDirection = "R-Port" | "P-Port";
+
+export interface SwcPort {
+  id: string;
+  name: string;
+  direction: PortDirection;
+  portKind: "receive" | "provide";
+  interfaceId: string;
+  signalId: string;
+  educationalSimulation: boolean;
+}
+
+export interface SwcRunnable {
+  id: string;
+  name: string;
+  trigger: string;
+  inputs: string[];
+  outputs: string[];
+  processing: string;
+}
+
+export interface SwcInterface {
+  id: string;
+  name: string;
+  dataElements: string[];
+  fictionalExample: boolean;
+}
+
+export interface SwcSignalDef {
+  id: string;
+  name: string;
+  origin: string;
+  destination: string;
+  type: "Input" | "Output";
+}
+
+export interface SwcDefinition {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+  layer: string;
+  runnables: SwcRunnable[];
+  ports: SwcPort[];
+  interfaces: SwcInterface[];
+  events: string[];
+  signals: SwcSignalDef[];
+  whyUseComponent: string;
+  whyNotDirectHardware: string;
+}
+
+export interface StudioTraceStep {
+  delayMs: number;
+  location: StudioSignalLocation;
+  executionState: RunnableExecutionState;
+  trace: TraceEvent;
+  lampCommand?: LampValue;
+}
+
+export interface StudioSignalInspectorInfo {
+  signal: string;
+  value: LampValue;
+  type: string;
+  origin: string;
+  destination: string;
+  currentLocation: string;
+}

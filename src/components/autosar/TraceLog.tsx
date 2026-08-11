@@ -14,7 +14,7 @@ export function TraceLog({ events }: TraceLogProps) {
           Signal Trace
         </h3>
         <span className="font-mono text-[10px] text-[var(--autosar-muted)]">
-          conceptual simulation
+          conceptual simulation time
         </span>
       </div>
 

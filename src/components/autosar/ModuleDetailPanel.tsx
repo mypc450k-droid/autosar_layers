@@ -10,12 +10,14 @@ interface ModuleDetailPanelProps {
   layerId: SignalPathNodeId | null;
   moduleId: AutosarModuleId | null;
   lampCommand: LampValue;
+  onOpenSwc1Studio?: () => void;
 }
 
 export function ModuleDetailPanel({
   layerId,
   moduleId,
   lampCommand,
+  onOpenSwc1Studio,
 }: ModuleDetailPanelProps) {
   if (moduleId) {
     const autosarModule = getModuleById(moduleId);
@@ -95,6 +97,15 @@ export function ModuleDetailPanel({
               </ul>
             </section>
           )}
+          {(moduleId === "swc1" || moduleId === "swc1_main") && onOpenSwc1Studio && (
+            <button
+              type="button"
+              onClick={onOpenSwc1Studio}
+              className="mt-3 w-full rounded border border-[var(--autosar-signal)]/50 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--autosar-signal)] hover:bg-[rgba(0,212,255,0.08)]"
+            >
+              Enter SWC1 Studio
+            </button>
+          )}
         </div>
       </div>
     );
@@ -127,8 +138,17 @@ export function ModuleDetailPanel({
           </pre>
         )}
         <p className="mt-3 font-mono text-[10px] text-[var(--autosar-muted)]">
-          Select a module below the layer to see module details.
+          Click layer in architecture for full details.
         </p>
+        {onOpenSwc1Studio && (
+          <button
+            type="button"
+            onClick={onOpenSwc1Studio}
+            className="mt-3 w-full rounded border border-[var(--autosar-signal)]/50 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--autosar-signal)] hover:bg-[rgba(0,212,255,0.08)]"
+          >
+            Enter SWC1 Studio
+          </button>
+        )}
       </div>
     );
   }
