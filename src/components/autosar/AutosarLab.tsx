@@ -4,11 +4,14 @@ import { useEffect, useCallback } from "react";
 import { useAutosarSimulation } from "@/hooks/useAutosarSimulation";
 import { useApplicationLayer } from "@/hooks/useApplicationLayer";
 import { useApplicationSimulation } from "@/hooks/useApplicationSimulation";
+import { useRteLayer } from "@/hooks/useRteLayer";
+import { useRteSimulation } from "@/hooks/useRteSimulation";
 import { useLayerExplorer } from "@/hooks/useLayerExplorer";
 import { useSwc1Studio } from "@/hooks/useSwc1Studio";
 import { SIMULATION_LAYER_MODULE } from "@/lib/autosar/modules";
-import type { ApplicationTopicId, SignalPathNodeId } from "@/lib/autosar/types";
+import type { ApplicationTopicId, RteTopicId, SignalPathNodeId } from "@/lib/autosar/types";
 import { ApplicationLayerWorkspace } from "./application/ApplicationLayerWorkspace";
+import { RteLayerWorkspace } from "./rte/RteLayerWorkspace";
 import { ArchitectureVisualizer } from "./ArchitectureVisualizer";
 import { ArchitectureRulePanel } from "./ArchitectureRulePanel";
 import { ContextPanel } from "./ContextPanel";
@@ -51,6 +54,8 @@ export function AutosarLab() {
   );
 
   const appSim = useApplicationSimulation();
+  const rteLayer = useRteLayer();
+  const rteSim = useRteSimulation();
 
   const studio = useSwc1Studio(lampRequest, appendTrace, setLampCommandValue);
 
@@ -72,6 +77,10 @@ export function AutosarLab() {
 
   const useAppSimulationView =
     applicationLayer.isOpen && applicationLayer.selectedTopic === "simulation";
+
+  const useRteSimulationView =
+    rteLayer.isOpen &&
+    (rteLayer.workspaceMode === "simulate" || rteLayer.selectedTopic === "simulation");
 
   const simulationActive = isSimulationActive(simulationState, autoRunning);
   const useApplicationStepping =
@@ -96,14 +105,16 @@ export function AutosarLab() {
     studio.resetStudioExecution();
     applicationLayer.resetJourney();
     appSim.reset();
-  }, [reset, clearSelection, studio, applicationLayer, appSim]);
+    rteSim.reset();
+  }, [reset, clearSelection, studio, applicationLayer, appSim, rteSim]);
 
   useEffect(() => {
     if (
       currentNodeId &&
       simulationState !== "idle" &&
       !studio.isOpen &&
-      !applicationLayer.isOpen
+      !applicationLayer.isOpen &&
+      !rteLayer.isOpen
     ) {
       expandLayer(currentNodeId);
       const primaryModule = SIMULATION_LAYER_MODULE[currentNodeId];
@@ -118,6 +129,7 @@ export function AutosarLab() {
     selectModule,
     studio.isOpen,
     applicationLayer.isOpen,
+    rteLayer.isOpen,
   ]);
 
   useEffect(() => {
@@ -170,6 +182,11 @@ export function AutosarLab() {
       expandLayer("swc1");
       return;
     }
+    if (layerId === "rte") {
+      rteLayer.openRteLayer("overview");
+      expandLayer("rte");
+      return;
+    }
     selectLayer(layerId);
   };
 
@@ -177,6 +194,19 @@ export function AutosarLab() {
     expandLayer("swc1");
     setViewMode("explore");
     applicationLayer.openApplicationLayer("overview");
+  };
+
+  const handleOpenRteLayer = () => {
+    expandLayer("rte");
+    setViewMode("explore");
+    rteLayer.openRteLayer("overview");
+  };
+
+  const handleRteSearchSelect = (topicId: string) => {
+    rteLayer.openRteLayer(topicId as RteTopicId, "explore");
+    expandLayer("rte");
+    setViewMode("explore");
+    setSearchQuery("");
   };
 
   const handleApplicationSearchSelect = (topicId: string) => {
@@ -220,9 +250,11 @@ export function AutosarLab() {
 
   const centerLabel = applicationLayer.isOpen
     ? "Application Layer"
-    : studio.isOpen
-      ? "SWC1 Studio"
-      : "Architecture visualizer";
+    : rteLayer.isOpen
+      ? "RTE Layer"
+      : studio.isOpen
+        ? "SWC1 Studio"
+        : "Architecture visualizer";
 
   return (
     <div className="neon-lab">
@@ -300,6 +332,17 @@ export function AutosarLab() {
                     onClose={applicationLayer.closeApplicationLayer}
                     applicationSim={appSim}
                   />
+                ) : rteLayer.isOpen ? (
+                  <RteLayerWorkspace
+                    workspaceMode={rteLayer.workspaceMode}
+                    selectedTopic={rteLayer.selectedTopic}
+                    beginnerMode={rteLayer.beginnerMode}
+                    onWorkspaceModeChange={rteLayer.setWorkspaceMode}
+                    onSelectTopic={rteLayer.selectTopic}
+                    onToggleBeginnerMode={rteLayer.toggleBeginnerMode}
+                    onClose={rteLayer.closeRteLayer}
+                    rteSim={rteSim}
+                  />
                 ) : studio.isOpen ? (
                   <Swc1Studio
                     lampRequest={lampRequest}
@@ -339,13 +382,15 @@ export function AutosarLab() {
                       onModuleClick={selectModule}
                       onOpenSwc1Studio={handleOpenStudio}
                       onOpenApplicationLayer={handleOpenApplicationLayer}
+                      onOpenRteLayer={handleOpenRteLayer}
+                      onRteSearchSelect={handleRteSearchSelect}
                     />
                   </>
                 )}
               </section>
 
               <div className="space-y-4">
-                {!studio.isOpen && !applicationLayer.isOpen && (
+                {!studio.isOpen && !applicationLayer.isOpen && !rteLayer.isOpen && (
                   <>
                     <StepExecutionPanel
                       details={effectiveStepDetails}
@@ -379,7 +424,11 @@ export function AutosarLab() {
                     useAppSimulationView ? appSim.lampRequest : lampRequest
                   }
                   lampCommand={
-                    useAppSimulationView ? appSim.lampCommand : lampCommand
+                    useAppSimulationView || useRteSimulationView
+                      ? useRteSimulationView
+                        ? rteSim.lampCommand
+                        : appSim.lampCommand
+                      : lampCommand
                   }
                   currentNodeId={currentNodeId}
                   simulationState={simulationState}
@@ -391,11 +440,15 @@ export function AutosarLab() {
                   currentStepDetails={effectiveStepDetails}
                   studioOpen={
                     (effectiveStudioOpen || applicationLayer.isOpen) &&
-                    !useAppSimulationView
+                    !useAppSimulationView &&
+                    !useRteSimulationView &&
+                    !rteLayer.isOpen
                   }
                   studioSignalLocation={effectiveStudioLocation}
                   applicationSimulationMode={useAppSimulationView}
                   applicationInspector={appSim.inspector}
+                  rteSimulationMode={useRteSimulationView}
+                  rteInspector={rteSim.inspector}
                 />
                 <div className="lg:hidden">
                   <ArchitectureRulePanel
@@ -414,10 +467,24 @@ export function AutosarLab() {
                   emptyMessage="No application events yet. Press driver and run simulation."
                 />
               )}
-              {!useAppSimulationView && <TraceLog events={traceEvents} />}
+              {useRteSimulationView && (
+                <TraceLog
+                  events={rteSim.traceEvents}
+                  title="RTE Trace"
+                  emptyMessage="No RTE events yet. Arm simulation and run AUTO PLAY or STEP."
+                />
+              )}
+              {!useAppSimulationView && !useRteSimulationView && (
+                <TraceLog events={traceEvents} />
+              )}
               {applicationLayer.isOpen && !useAppSimulationView && (
                 <p className="font-mono text-[9px] text-[var(--autosar-muted)] text-center">
                   GLOBAL ECU SIMULATION — use Context panel for full ECU journey
+                </p>
+              )}
+              {rteLayer.isOpen && !useRteSimulationView && (
+                <p className="font-mono text-[9px] text-[var(--autosar-muted)] text-center">
+                  RTE LAB — use Simulate tab for dedicated RTE simulation
                 </p>
               )}
             </div>

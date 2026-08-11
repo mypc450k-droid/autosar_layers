@@ -38,7 +38,9 @@ interface ArchitectureVisualizerProps {
   onModuleClick: (moduleId: AutosarModuleId) => void;
   onOpenSwc1Studio?: () => void;
   onOpenApplicationLayer?: () => void;
+  onOpenRteLayer?: () => void;
   onApplicationSearchSelect?: (topicId: string) => void;
+  onRteSearchSelect?: (topicId: string) => void;
 }
 
 const NODE_SUBTITLES: Partial<Record<SignalPathNodeId, string>> = {
@@ -73,7 +75,9 @@ export function ArchitectureVisualizer({
   onModuleClick,
   onOpenSwc1Studio,
   onOpenApplicationLayer,
+  onOpenRteLayer,
   onApplicationSearchSelect,
+  onRteSearchSelect,
 }: ArchitectureVisualizerProps) {
   const activeNodeId =
     currentNodeId ?? simulationStateToNodeId(simulationState);
@@ -97,6 +101,7 @@ export function ArchitectureVisualizer({
         onSearchChange={onSearchChange}
         onSearchSelect={onSearchSelect}
         onApplicationSearchSelect={onApplicationSearchSelect}
+        onRteSearchSelect={onRteSearchSelect}
       />
 
       <div className="mb-4 text-center">
@@ -152,6 +157,7 @@ export function ArchitectureVisualizer({
               onClick={onLayerClick}
               onModuleClick={onModuleClick}
               onOpenStudio={nodeId === "swc1" ? onOpenSwc1Studio : undefined}
+              onOpenRteLayer={nodeId === "rte" ? onOpenRteLayer : undefined}
             />
             {nodeId === "swc1" && onOpenApplicationLayer && (
               <button
@@ -163,6 +169,18 @@ export function ArchitectureVisualizer({
                 className="mt-2 w-full max-w-lg rounded border border-[var(--autosar-violet)]/50 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--autosar-violet)] hover:bg-[rgba(139,92,246,0.08)]"
               >
                 Enter Application Layer
+              </button>
+            )}
+            {nodeId === "rte" && onOpenRteLayer && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenRteLayer();
+                }}
+                className="mt-2 w-full max-w-lg rounded border border-[var(--autosar-signal)]/50 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--autosar-signal)] hover:bg-[rgba(0,212,255,0.08)]"
+              >
+                Enter RTE Layer
               </button>
             )}
             {pathIndex < SIGNAL_PATH.length - 1 &&

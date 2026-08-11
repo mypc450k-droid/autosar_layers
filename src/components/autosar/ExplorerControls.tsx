@@ -8,6 +8,7 @@ interface ExplorerControlsProps {
   onSearchChange: (query: string) => void;
   onSearchSelect: (moduleId: string, layerId: string) => void;
   onApplicationSearchSelect?: (topicId: string) => void;
+  onRteSearchSelect?: (topicId: string) => void;
 }
 
 export function ExplorerControls({
@@ -17,6 +18,7 @@ export function ExplorerControls({
   onSearchChange,
   onSearchSelect,
   onApplicationSearchSelect,
+  onRteSearchSelect,
 }: ExplorerControlsProps) {
   const results: UnifiedSearchResult[] = unifiedSearch(searchQuery);
 
@@ -54,7 +56,7 @@ export function ExplorerControls({
           htmlFor="module-search"
           className="mb-1 block font-mono text-[9px] uppercase tracking-widest text-[var(--autosar-muted)]"
         >
-          Search modules & application concepts
+          Search modules, application & RTE concepts
         </label>
         <input
           id="module-search"
@@ -79,13 +81,23 @@ export function ExplorerControls({
                       onApplicationSearchSelect
                     ) {
                       onApplicationSearchSelect(result.topicId);
+                    } else if (
+                      result.kind === "rte" &&
+                      result.topicId &&
+                      onRteSearchSelect
+                    ) {
+                      onRteSearchSelect(result.topicId);
                     }
                   }}
                   className="flex w-full items-center justify-between gap-2 px-3 py-2 font-mono text-[11px] text-left text-[var(--autosar-text)] hover:bg-[rgba(0,212,255,0.08)]"
                 >
                   <span>{result.label}</span>
                   <span className="text-[9px] text-[var(--autosar-muted)]">
-                    {result.kind === "application" ? "application" : result.layerId}
+                    {result.kind === "application"
+                      ? "application"
+                      : result.kind === "rte"
+                        ? "rte"
+                        : result.layerId}
                   </span>
                 </button>
               </li>

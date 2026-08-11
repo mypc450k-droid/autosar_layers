@@ -5,6 +5,7 @@ import { SWC1_DEFINITION } from "@/lib/autosar/swc1-studio-data";
 import type {
   ApplicationSimulationInspector,
   LampValue,
+  RteSimulationInspector,
   SignalPathNodeId,
   SimulationState,
   StepExecutionDetails,
@@ -22,6 +23,8 @@ interface SignalInspectorProps {
   studioSignalLocation?: StudioSignalLocation;
   applicationSimulationMode?: boolean;
   applicationInspector?: ApplicationSimulationInspector | null;
+  rteSimulationMode?: boolean;
+  rteInspector?: RteSimulationInspector | null;
 }
 
 const PATH_SHORT_NAMES: Partial<Record<SignalPathNodeId, string>> = {
@@ -86,6 +89,8 @@ export function SignalInspector({
   studioSignalLocation = null,
   applicationSimulationMode = false,
   applicationInspector = null,
+  rteSimulationMode = false,
+  rteInspector = null,
 }: SignalInspectorProps) {
   const currentIndex =
     currentNodeId !== null ? SIGNAL_PATH.indexOf(currentNodeId) : -1;
@@ -98,7 +103,7 @@ export function SignalInspector({
   );
 
   const stepDetail =
-    !studioOpen && !applicationSimulationMode && currentStepDetails
+    !studioOpen && !applicationSimulationMode && !rteSimulationMode && currentStepDetails
       ? currentStepDetails
       : null;
 
@@ -136,6 +141,45 @@ export function SignalInspector({
             <div>
               <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Next</dt>
               <dd>{applicationInspector.next ?? "—"}</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    );
+  }
+
+  if (rteSimulationMode && rteInspector) {
+    return (
+      <aside className="panel-enter">
+        <div className="autosar-panel autosar-panel-glow rounded-lg p-4">
+          <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--autosar-muted)]">
+            Live Signal Inspector
+          </h3>
+          <p className="mb-3 font-mono text-[9px] text-[var(--autosar-signal)]">
+            RTE LAYER SIMULATION
+          </p>
+          <dl className="space-y-3 font-mono text-xs">
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Signal</dt>
+              <dd>{rteInspector.signal}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Value</dt>
+              <dd className="text-[var(--autosar-signal)]">{rteInspector.value}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Origin</dt>
+              <dd>{rteInspector.origin}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">
+                Current Location
+              </dt>
+              <dd className="text-[var(--autosar-accent)]">{rteInspector.currentLocation}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Next</dt>
+              <dd>{rteInspector.next ?? "—"}</dd>
             </div>
           </dl>
         </div>
