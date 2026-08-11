@@ -23,6 +23,8 @@ import {
   PortDiagram,
   Swc1InternalDiagram,
 } from "./ApplicationVisuals";
+import { ApplicationSimulationLab } from "./ApplicationSimulationLab";
+import type { ApplicationSimulationController } from "./ApplicationSimulationLab";
 
 interface ApplicationLayerWorkspaceProps {
   workspaceMode: ApplicationWorkspaceMode;
@@ -40,6 +42,7 @@ interface ApplicationLayerWorkspaceProps {
   onStartJourney: () => void;
   onSetSensorActuatorView: (view: "sensor" | "actuator") => void;
   onClose: () => void;
+  applicationSim?: ApplicationSimulationController;
 }
 
 function EducationalBadge() {
@@ -83,6 +86,7 @@ export function ApplicationLayerWorkspace({
   onStartJourney,
   onSetSensorActuatorView,
   onClose,
+  applicationSim,
 }: ApplicationLayerWorkspaceProps) {
   const swc = SWC1_MODEL;
   const runnable = swc.runnables[0];
@@ -116,11 +120,10 @@ export function ApplicationLayerWorkspace({
 
       <button
         type="button"
-        onClick={onStartJourney}
-        disabled={lampRequest !== "ON"}
-        className="neon-btn-run w-full rounded-md px-4 py-3 font-mono text-sm font-semibold disabled:opacity-40"
+        onClick={() => onSelectTopic("simulation")}
+        className="neon-btn-run w-full rounded-md px-4 py-3 font-mono text-sm font-semibold"
       >
-        START APPLICATION JOURNEY
+        OPEN APPLICATION SIMULATION
       </button>
     </div>
   );
@@ -526,6 +529,12 @@ export function ApplicationLayerWorkspace({
         return renderSwcVsCdd();
       case "journey":
         return renderJourney();
+      case "simulation":
+        return applicationSim ? (
+          <ApplicationSimulationLab sim={applicationSim} />
+        ) : (
+          <p className="text-sm text-[var(--autosar-muted)]">Simulation loading…</p>
+        );
       default:
         return renderOverview();
     }

@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from "react";
 import { useAutosarSimulation } from "@/hooks/useAutosarSimulation";
 import { useApplicationLayer } from "@/hooks/useApplicationLayer";
+import { useApplicationSimulation } from "@/hooks/useApplicationSimulation";
 import { useLayerExplorer } from "@/hooks/useLayerExplorer";
 import { useSwc1Studio } from "@/hooks/useSwc1Studio";
 import { SIMULATION_LAYER_MODULE } from "@/lib/autosar/modules";
@@ -49,6 +50,8 @@ export function AutosarLab() {
     setLampCommandValue
   );
 
+  const appSim = useApplicationSimulation();
+
   const studio = useSwc1Studio(lampRequest, appendTrace, setLampCommandValue);
 
   const explorer = useLayerExplorer();
@@ -66,6 +69,9 @@ export function AutosarLab() {
     clearSelection,
     toggleWhyNot,
   } = explorer;
+
+  const useAppSimulationView =
+    applicationLayer.isOpen && applicationLayer.selectedTopic === "simulation";
 
   const simulationActive = isSimulationActive(simulationState, autoRunning);
   const useApplicationStepping =
@@ -89,7 +95,8 @@ export function AutosarLab() {
     clearSelection();
     studio.resetStudioExecution();
     applicationLayer.resetJourney();
-  }, [reset, clearSelection, studio, applicationLayer]);
+    appSim.reset();
+  }, [reset, clearSelection, studio, applicationLayer, appSim]);
 
   useEffect(() => {
     if (
@@ -291,6 +298,7 @@ export function AutosarLab() {
                     onStartJourney={applicationLayer.startJourney}
                     onSetSensorActuatorView={applicationLayer.setSensorActuatorView}
                     onClose={applicationLayer.closeApplicationLayer}
+                    applicationSim={appSim}
                   />
                 ) : studio.isOpen ? (
                   <Swc1Studio
@@ -357,7 +365,7 @@ export function AutosarLab() {
                     />
                   </>
                 )}
-                {applicationLayer.isOpen && (
+                {applicationLayer.isOpen && !useAppSimulationView && (
                   <StepExecutionPanel
                     details={effectiveStepDetails}
                     isIdle={
@@ -367,8 +375,12 @@ export function AutosarLab() {
                   />
                 )}
                 <SignalInspector
-                  lampRequest={lampRequest}
-                  lampCommand={lampCommand}
+                  lampRequest={
+                    useAppSimulationView ? appSim.lampRequest : lampRequest
+                  }
+                  lampCommand={
+                    useAppSimulationView ? appSim.lampCommand : lampCommand
+                  }
                   currentNodeId={currentNodeId}
                   simulationState={simulationState}
                   stepIndex={
@@ -377,8 +389,13 @@ export function AutosarLab() {
                       : stepIndex
                   }
                   currentStepDetails={effectiveStepDetails}
-                  studioOpen={effectiveStudioOpen || applicationLayer.isOpen}
+                  studioOpen={
+                    (effectiveStudioOpen || applicationLayer.isOpen) &&
+                    !useAppSimulationView
+                  }
                   studioSignalLocation={effectiveStudioLocation}
+                  applicationSimulationMode={useAppSimulationView}
+                  applicationInspector={appSim.inspector}
                 />
                 <div className="lg:hidden">
                   <ArchitectureRulePanel
@@ -389,8 +406,20 @@ export function AutosarLab() {
               </div>
             </div>
 
-            <div className="order-3">
-              <TraceLog events={traceEvents} />
+            <div className="order-3 space-y-4">
+              {useAppSimulationView && (
+                <TraceLog
+                  events={appSim.traceEvents}
+                  title="Application Trace"
+                  emptyMessage="No application events yet. Press driver and run simulation."
+                />
+              )}
+              {!useAppSimulationView && <TraceLog events={traceEvents} />}
+              {applicationLayer.isOpen && !useAppSimulationView && (
+                <p className="font-mono text-[9px] text-[var(--autosar-muted)] text-center">
+                  GLOBAL ECU SIMULATION — use Context panel for full ECU journey
+                </p>
+              )}
             </div>
           </div>
         </main>

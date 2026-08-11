@@ -159,6 +159,26 @@ body {
   animation: autosar-pulse 1.4s ease-in-out infinite;
 }
 
+@keyframes app-packet-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px var(--autosar-glow);
+  }
+  50% {
+    box-shadow: 0 0 16px var(--autosar-success);
+  }
+}
+
+.app-sim-packet {
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 212, 255, 0.15);
+  border: 1px solid var(--autosar-signal);
+  color: var(--autosar-signal);
+  animation: app-packet-glow 1s ease-in-out infinite;
+}
+
 @keyframes signal-travel {
   0% {
     top: 0%;

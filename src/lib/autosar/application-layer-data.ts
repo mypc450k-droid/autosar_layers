@@ -145,6 +145,12 @@ export const LEARNING_TOPICS: ApplicationLearningTopic[] = [
     title: "Application ↔ RTE boundary",
     topicId: "rte-boundary",
   },
+  {
+    id: "simulation",
+    order: 13,
+    title: "Application Simulation",
+    topicId: "simulation",
+  },
 ];
 
 export const APPLICATION_JOURNEY_STEPS: ApplicationJourneyStep[] = [

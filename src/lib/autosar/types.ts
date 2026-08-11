@@ -230,7 +230,8 @@ export type ApplicationTopicId =
   | "why-autosar"
   | "sensor-vs-actuator"
   | "swc-vs-cdd"
-  | "journey";
+  | "journey"
+  | "simulation";
 
 export type ApplicationJourneyFocusId =
   | "driver"
@@ -327,4 +328,61 @@ export interface UnifiedSearchResult {
   moduleId?: AutosarModuleId;
   layerId?: SignalPathNodeId;
   topicId?: ApplicationTopicId;
+}
+
+export type ApplicationSimulationNodeId =
+  | "driver"
+  | "lampRequest"
+  | "lampRequestTravel"
+  | "rPort"
+  | "swc1"
+  | "swc1Main"
+  | "appLogic"
+  | "lampCommand"
+  | "pPort"
+  | "interface"
+  | "rteBoundary";
+
+export type ApplicationSimulationState =
+  | "IDLE"
+  | "WAITING_FOR_DRIVER"
+  | "INPUT_RECEIVED"
+  | "SWC1_ACTIVE"
+  | "RUNNABLE_RUNNING"
+  | "LOGIC_EXECUTING"
+  | "OUTPUT_GENERATED"
+  | "OUTPUT_PROVIDED"
+  | "RTE_BOUNDARY_REACHED"
+  | "COMPLETE";
+
+export interface ApplicationSimulationStep {
+  id: string;
+  stepNumber: number;
+  nodeId: ApplicationSimulationNodeId;
+  applicationState: ApplicationSimulationState;
+  title: string;
+  signal: string;
+  value: string;
+  status: string;
+  explanation: string;
+  why: string;
+  whatHappened: string;
+  whyItMatters: string;
+  nextNodeId: ApplicationSimulationNodeId | null;
+  trace: TraceEvent;
+  delayMs: number;
+  lampRequest?: LampValue;
+  lampCommand?: LampValue;
+  packetLabel?: string;
+  packetFrom?: ApplicationSimulationNodeId;
+  packetTo?: ApplicationSimulationNodeId;
+  educationalSimulation: boolean;
+}
+
+export interface ApplicationSimulationInspector {
+  signal: string;
+  value: string;
+  origin: string;
+  currentLocation: string;
+  next: string | null;
 }

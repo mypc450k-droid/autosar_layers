@@ -3,6 +3,7 @@ import { getSignalStatus } from "@/lib/autosar/simulation";
 import { getSignalLocationLabel } from "@/lib/autosar/swc-studio-simulation";
 import { SWC1_DEFINITION } from "@/lib/autosar/swc1-studio-data";
 import type {
+  ApplicationSimulationInspector,
   LampValue,
   SignalPathNodeId,
   SimulationState,
@@ -19,6 +20,8 @@ interface SignalInspectorProps {
   currentStepDetails: StepExecutionDetails | null;
   studioOpen?: boolean;
   studioSignalLocation?: StudioSignalLocation;
+  applicationSimulationMode?: boolean;
+  applicationInspector?: ApplicationSimulationInspector | null;
 }
 
 const PATH_SHORT_NAMES: Partial<Record<SignalPathNodeId, string>> = {
@@ -81,6 +84,8 @@ export function SignalInspector({
   currentStepDetails,
   studioOpen = false,
   studioSignalLocation = null,
+  applicationSimulationMode = false,
+  applicationInspector = null,
 }: SignalInspectorProps) {
   const currentIndex =
     currentNodeId !== null ? SIGNAL_PATH.indexOf(currentNodeId) : -1;
@@ -92,7 +97,51 @@ export function SignalInspector({
     lampCommand
   );
 
-  const stepDetail = !studioOpen && currentStepDetails ? currentStepDetails : null;
+  const stepDetail =
+    !studioOpen && !applicationSimulationMode && currentStepDetails
+      ? currentStepDetails
+      : null;
+
+  if (applicationSimulationMode && applicationInspector) {
+    return (
+      <aside className="panel-enter">
+        <div className="autosar-panel autosar-panel-glow rounded-lg p-4">
+          <h3 className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--autosar-muted)]">
+            Live Signal Inspector
+          </h3>
+          <p className="mb-3 font-mono text-[9px] text-[var(--autosar-violet)]">
+            APPLICATION LAYER SIMULATION
+          </p>
+          <dl className="space-y-3 font-mono text-xs">
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Signal</dt>
+              <dd>{applicationInspector.signal}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Value</dt>
+              <dd className="text-[var(--autosar-signal)]">{applicationInspector.value}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Origin</dt>
+              <dd>{applicationInspector.origin}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">
+                Current Location
+              </dt>
+              <dd className="text-[var(--autosar-accent)]">
+                {applicationInspector.currentLocation}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Next</dt>
+              <dd>{applicationInspector.next ?? "—"}</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside className="panel-enter">
