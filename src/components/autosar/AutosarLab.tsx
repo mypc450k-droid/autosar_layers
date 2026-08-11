@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useAutosarSimulation } from "@/hooks/useAutosarSimulation";
 import { getNodeById } from "@/lib/autosar/architecture";
 import { isSimulationActive } from "@/lib/autosar/simulation";
 import { ArchitectureVisualizer } from "./ArchitectureVisualizer";
-import { DriverControl } from "./DriverControl";
+import { ContextPanel } from "./ContextPanel";
 import { InfoPanel } from "./InfoPanel";
+import { LabHeader } from "./LabHeader";
 import { SignalInspector } from "./SignalInspector";
-import { SignalStatus } from "./SignalStatus";
 import { TraceLog } from "./TraceLog";
 
 export function AutosarLab() {
@@ -32,96 +31,80 @@ export function AutosarLab() {
   const selectedNode = selectedNodeId ? getNodeById(selectedNodeId) : null;
 
   return (
-    <div className="min-h-screen bg-[var(--autosar-bg)] text-[var(--autosar-text)]">
-      <header className="border-b border-[var(--autosar-border)] bg-[var(--autosar-surface)]/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--autosar-muted)]">
-              AUTOSAR Visual Lab
-            </p>
-            <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-              SWC1 — Cabin Lamp Foundation
-            </h1>
-          </div>
-          <Link
-            href="/"
-            className="font-mono text-xs text-[var(--autosar-muted)] hover:text-[var(--autosar-accent)]"
-          >
-            Home
-          </Link>
-        </div>
-      </header>
+    <div className="neon-lab">
+      <div className="neon-lab-bg" aria-hidden="true" />
+      <div className="neon-lab-grid" aria-hidden="true" />
+      <div className="neon-lab-scanlines" aria-hidden="true" />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <p className="mb-6 max-w-2xl text-sm text-[var(--autosar-muted)]">
-          Don&apos;t memorize AUTOSAR. Watch it run. This is a conceptual
-          simulation — signal timing and paths are simplified for learning.
-        </p>
+      <div className="neon-lab-content">
+        <LabHeader />
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <section className="relative min-h-[480px]">
-            <div className="autosar-panel rounded-xl p-6">
-              <h2 className="mb-6 text-center font-mono text-xs uppercase tracking-widest text-[var(--autosar-muted)]">
-                Architecture Stack
-              </h2>
-              <ArchitectureVisualizer
-                simulationState={simulationState}
-                currentNodeId={currentNodeId}
+        <main className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 sm:py-6">
+          <div className="flex flex-col gap-4 lg:gap-6">
+            {/* Mobile: context first */}
+            <div className="order-1 lg:hidden">
+              <ContextPanel
                 lampRequest={lampRequest}
                 lampCommand={lampCommand}
-                cabinLampOn={cabinLampOn}
-                onNodeClick={selectNode}
+                simulationState={simulationState}
+                simulationActive={simulationActive}
+                canRun={canRun}
+                onToggleRequest={toggleLampRequest}
+                onRun={runSignal}
+                onReset={reset}
               />
             </div>
 
-            {selectedNode && (
-              <InfoPanel node={selectedNode} onClose={closeInfoPanel} />
-            )}
-          </section>
+            <div className="order-2 grid gap-4 lg:order-1 lg:grid-cols-[minmax(240px,280px)_1fr_minmax(260px,300px)] lg:gap-6">
+              <div className="hidden lg:block">
+                <ContextPanel
+                  lampRequest={lampRequest}
+                  lampCommand={lampCommand}
+                  simulationState={simulationState}
+                  simulationActive={simulationActive}
+                  canRun={canRun}
+                  onToggleRequest={toggleLampRequest}
+                  onRun={runSignal}
+                  onReset={reset}
+                />
+              </div>
 
-          <aside className="space-y-4">
-            <DriverControl
-              lampRequest={lampRequest}
-              disabled={simulationActive}
-              onToggle={toggleLampRequest}
-            />
+              <section
+                className="autosar-panel autosar-panel-glow relative min-h-[420px] rounded-lg p-4 sm:p-6 lg:min-h-[560px]"
+                aria-label="Architecture visualizer"
+              >
+                <div className="pointer-events-none absolute inset-0 rounded-lg bg-[radial-gradient(ellipse_at_center,rgba(0,212,255,0.04)_0%,transparent_70%)]" />
+                <h2 className="mb-4 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-[var(--autosar-muted)] sm:mb-6">
+                  Architecture Visualizer
+                </h2>
+                <ArchitectureVisualizer
+                  simulationState={simulationState}
+                  currentNodeId={currentNodeId}
+                  lampRequest={lampRequest}
+                  lampCommand={lampCommand}
+                  cabinLampOn={cabinLampOn}
+                  onNodeClick={selectNode}
+                />
+              </section>
 
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={runSignal}
-                disabled={!canRun}
-                className={[
-                  "flex-1 rounded-md px-4 py-3 font-mono text-sm font-semibold transition-all",
-                  canRun
-                    ? "bg-[var(--autosar-accent)] text-white hover:opacity-90"
-                    : "bg-[var(--autosar-surface)] text-[var(--autosar-muted)] cursor-not-allowed",
-                ].join(" ")}
-              >
-                RUN SIGNAL
-              </button>
-              <button
-                type="button"
-                onClick={reset}
-                disabled={simulationActive}
-                className="rounded-md border border-[var(--autosar-border)] px-4 py-3 font-mono text-sm text-[var(--autosar-muted)] hover:border-[var(--autosar-accent)] hover:text-[var(--autosar-text)] disabled:opacity-50"
-              >
-                Reset
-              </button>
+              <SignalInspector
+                lampCommand={lampCommand}
+                currentNodeId={currentNodeId}
+                simulationState={simulationState}
+                selectedNodeId={selectedNodeId}
+              />
             </div>
 
-            <SignalStatus
-              simulationState={simulationState}
-              lampCommand={lampCommand}
-            />
-            <SignalInspector
-              lampCommand={lampCommand}
-              currentNodeId={currentNodeId}
-            />
-            <TraceLog events={traceEvents} />
-          </aside>
-        </div>
-      </main>
+            <div className="order-3">
+              <TraceLog events={traceEvents} />
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {selectedNode && (
+        <InfoPanel node={selectedNode} onClose={closeInfoPanel} />
+      )}
     </div>
   );
 }
