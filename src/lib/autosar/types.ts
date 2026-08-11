@@ -322,13 +322,7 @@ export interface ApplicationSearchEntry {
 
 export type ApplicationSearchResultKind = "module" | "application";
 
-export interface UnifiedSearchResult {
-  kind: ApplicationSearchResultKind;
-  label: string;
-  moduleId?: AutosarModuleId;
-  layerId?: SignalPathNodeId;
-  topicId?: ApplicationTopicId;
-}
+export type UnifiedSearchResultKind = ApplicationSearchResultKind | "rte";
 
 export type ApplicationSimulationNodeId =
   | "driver"
@@ -380,6 +374,120 @@ export interface ApplicationSimulationStep {
 }
 
 export interface ApplicationSimulationInspector {
+  signal: string;
+  value: string;
+  origin: string;
+  currentLocation: string;
+  next: string | null;
+}
+
+export type RteWorkspaceMode = "overview" | "explore" | "simulate";
+
+export type RteTopicId =
+  | "overview"
+  | "what-is-rte"
+  | "vfb-vs-rte"
+  | "generation"
+  | "api"
+  | "sender-receiver"
+  | "client-server"
+  | "intra-ecu"
+  | "inter-ecu"
+  | "routing"
+  | "runnables"
+  | "scheduling"
+  | "partitioning"
+  | "mode-management"
+  | "transformers"
+  | "boundaries"
+  | "rte-vs-bsw"
+  | "rte-vs-pdur"
+  | "communication"
+  | "simulation";
+
+export interface RteLayerDefinition {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  why: string;
+  conceptualLearning: boolean;
+  vfbRole: string;
+  bswBoundary: string;
+}
+
+export interface RteLearningTopic {
+  id: string;
+  order: number;
+  title: string;
+  topicId: RteTopicId;
+}
+
+export interface RteSearchEntry {
+  id: string;
+  label: string;
+  topicId: RteTopicId;
+  keywords: string[];
+}
+
+export type RteSearchResultKind = "rte";
+
+export interface UnifiedSearchResult {
+  kind: UnifiedSearchResultKind;
+  label: string;
+  moduleId?: AutosarModuleId;
+  layerId?: SignalPathNodeId;
+  topicId?: ApplicationTopicId | RteTopicId;
+}
+
+export type RteSimulationNodeId =
+  | "idle"
+  | "swc1Entry"
+  | "pathIdentified"
+  | "destination"
+  | "transferPrepared"
+  | "routed"
+  | "localPath"
+  | "receiver"
+  | "complete"
+  | "bswBoundary";
+
+export type RteSimulationState =
+  | "IDLE"
+  | "INPUT_AT_RTE"
+  | "PATH_IDENTIFIED"
+  | "DESTINATION_FOUND"
+  | "TRANSFER_PREPARED"
+  | "ROUTED"
+  | "LOCAL_PATH"
+  | "DELIVERED"
+  | "COMPLETE"
+  | "BSW_BOUNDARY";
+
+export interface RteSimulationStep {
+  id: string;
+  stepNumber: number;
+  nodeId: RteSimulationNodeId;
+  rteState: RteSimulationState;
+  title: string;
+  signal: string;
+  value: string;
+  status: string;
+  explanation: string;
+  why: string;
+  whatHappened: string;
+  whyItMatters: string;
+  nextNodeId: RteSimulationNodeId | null;
+  trace: TraceEvent;
+  delayMs: number;
+  lampCommand?: LampValue;
+  packetLabel?: string;
+  packetFrom?: RteSimulationNodeId;
+  packetTo?: RteSimulationNodeId;
+  educationalSimulation: boolean;
+}
+
+export interface RteSimulationInspector {
   signal: string;
   value: string;
   origin: string;
