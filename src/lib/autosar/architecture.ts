@@ -26,7 +26,7 @@ export const AUTOSAR_NODES: Record<SignalPathNodeId, AutosarNode> = {
     overviewLabel: "Application",
     layer: "application",
     layerLabel: "Application Layer",
-    why: "Contains vehicle-function logic.",
+    why: "The application component decides what the vehicle function should do.",
     whatIsIt: "An Application Software Component.",
     whyHere:
       "SWC1 contains application logic. It should not directly depend on specific microcontroller hardware.",
@@ -52,7 +52,7 @@ export const AUTOSAR_NODES: Record<SignalPathNodeId, AutosarNode> = {
     overviewLabel: "RTE",
     layer: "rte",
     layerLabel: "Runtime Environment",
-    why: "Connects application software with the AUTOSAR runtime environment.",
+    why: "The RTE provides the communication path between the application component and AUTOSAR software.",
     description: "Communication bridge between application and BSW.",
     simpleExplanation:
       "The RTE is the communication bridge between the application software and the AUTOSAR Basic Software.",
@@ -74,7 +74,7 @@ export const AUTOSAR_NODES: Record<SignalPathNodeId, AutosarNode> = {
     overviewLabel: "BSW",
     layer: "bsw-services",
     layerLabel: "Basic Software — Services Layer",
-    why: "Provides common services required by applications and other software.",
+    why: "Basic Software provides common software services below the application.",
     description: "Common system functionality for application and AUTOSAR software.",
     simpleExplanation:
       "Services provide common system functionality used by the application and other AUTOSAR software.",
@@ -101,7 +101,7 @@ export const AUTOSAR_NODES: Record<SignalPathNodeId, AutosarNode> = {
     overviewLabel: "ECU Abstraction",
     layer: "bsw-ecu-abstraction",
     layerLabel: "Basic Software — ECU Abstraction Layer",
-    why: "Hides ECU-specific hardware details from higher software.",
+    why: "It hides ECU-specific hardware details.",
     description: "Hides ECU-specific hardware details from higher software.",
     simpleExplanation:
       "This layer hides ECU-specific hardware details from higher software. Availability depends on ECU configuration.",
@@ -122,7 +122,7 @@ export const AUTOSAR_NODES: Record<SignalPathNodeId, AutosarNode> = {
     overviewLabel: "MCAL",
     layer: "bsw-mcal",
     layerLabel: "Basic Software — MCAL",
-    why: "Provides standardized access to microcontroller peripherals.",
+    why: "It provides access to microcontroller peripherals.",
     description: "Lowest BSW layer with standardized peripheral access.",
     simpleExplanation:
       "MCAL is the lowest AUTOSAR Basic Software layer and provides standardized access to the microcontroller peripherals.",
@@ -148,7 +148,7 @@ export const AUTOSAR_NODES: Record<SignalPathNodeId, AutosarNode> = {
     overviewLabel: "MCU",
     layer: "hardware",
     layerLabel: "Microcontroller",
-    why: "Executes software and provides physical hardware resources.",
+    why: "This is where software ultimately interacts with physical hardware resources.",
     description: "The ECU microcontroller executing software.",
     simpleExplanation:
       "The microcontroller runs application and BSW code. MCAL is the software layer closest to this hardware.",

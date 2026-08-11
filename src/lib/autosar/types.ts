@@ -73,13 +73,43 @@ export interface TraceEvent {
   message: string;
 }
 
-export interface SimulationStep {
+export type ExecutionMode = "auto" | "step";
+
+export interface SimulationStepDefinition {
+  id: string;
   state: SimulationState;
   nodeId: SignalPathNodeId;
-  delayMs: number;
+  title: string;
+  signal: string;
+  action: string;
+  explanation: string;
+  why: string;
+  nextStepTitle: string | null;
   trace: TraceEvent;
   lampCommand?: LampValue;
-  activeModuleId?: AutosarModuleId;
+  moduleHint?: string;
+  resourceHint?: string;
+  displayValue?: string;
+  completedSummary?: string;
+  delayMs: number;
+  educationalSimulation: boolean;
+}
+
+export interface StepExecutionDetails {
+  stepNumber: number;
+  totalSteps: number;
+  title: string;
+  signal: string;
+  value: LampValue;
+  action: string;
+  explanation: string;
+  why: string;
+  nextStepTitle: string | null;
+  justCompleted: string | null;
+  moduleHint?: string;
+  resourceHint?: string;
+  displayValue?: string;
+  educationalSimulation: boolean;
 }
 
 export interface SignalStatusInfo {

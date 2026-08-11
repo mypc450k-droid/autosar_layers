@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useAutosarSimulation } from "@/hooks/useAutosarSimulation";
 import { useLayerExplorer } from "@/hooks/useLayerExplorer";
 import { useSwc1Studio } from "@/hooks/useSwc1Studio";
@@ -12,6 +12,7 @@ import { ContextPanel } from "./ContextPanel";
 import { LabHeader } from "./LabHeader";
 import { ModuleDetailPanel } from "./ModuleDetailPanel";
 import { SignalInspector } from "./SignalInspector";
+import { StepExecutionPanel } from "./StepExecutionPanel";
 import { TraceLog } from "./TraceLog";
 import { Swc1Studio } from "./studio/Swc1Studio";
 import { isSimulationActive } from "@/lib/autosar/simulation";
@@ -24,9 +25,16 @@ export function AutosarLab() {
     currentNodeId,
     traceEvents,
     cabinLampOn,
+    stepIndex,
+    executionMode,
+    autoRunning,
+    currentStepDetails,
     canRun,
+    canStep,
+    setExecutionMode,
     toggleLampRequest,
     runSignal,
+    stepSimulation,
     reset,
     appendTrace,
     setLampCommandValue,
@@ -50,7 +58,13 @@ export function AutosarLab() {
     toggleWhyNot,
   } = explorer;
 
-  const simulationActive = isSimulationActive(simulationState);
+  const simulationActive = isSimulationActive(simulationState, autoRunning);
+
+  const handleReset = useCallback(() => {
+    reset();
+    clearSelection();
+    studio.resetStudioExecution();
+  }, [reset, clearSelection, studio]);
 
   useEffect(() => {
     if (currentNodeId && simulationState !== "idle" && !studio.isOpen) {
@@ -61,6 +75,36 @@ export function AutosarLab() {
       }
     }
   }, [currentNodeId, simulationState, expandLayer, selectModule, studio.isOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === " " || event.code === "Space") {
+        event.preventDefault();
+        if (canRun) runSignal();
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        if (canStep) stepSimulation();
+        return;
+      }
+      if (event.key === "r" || event.key === "R") {
+        handleReset();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [canRun, canStep, runSignal, stepSimulation, handleReset]);
 
   const handleLayerClick = (layerId: SignalPathNodeId) => {
     selectLayer(layerId);
@@ -85,11 +129,8 @@ export function AutosarLab() {
     }
   };
 
-  const handleReset = () => {
-    reset();
-    clearSelection();
-    studio.resetStudioExecution();
-  };
+  const isExecutionIdle =
+    simulationState === "idle" && stepIndex < 0 && !autoRunning;
 
   return (
     <div className="neon-lab">
@@ -108,10 +149,15 @@ export function AutosarLab() {
                 lampCommand={lampCommand}
                 simulationState={simulationState}
                 simulationActive={simulationActive}
+                executionMode={executionMode}
+                autoRunning={autoRunning}
                 canRun={canRun}
+                canStep={canStep}
                 onToggleRequest={toggleLampRequest}
                 onRun={runSignal}
+                onStep={stepSimulation}
                 onReset={handleReset}
+                onExecutionModeChange={setExecutionMode}
               />
             </div>
 
@@ -122,10 +168,15 @@ export function AutosarLab() {
                   lampCommand={lampCommand}
                   simulationState={simulationState}
                   simulationActive={simulationActive}
+                  executionMode={executionMode}
+                  autoRunning={autoRunning}
                   canRun={canRun}
+                  canStep={canStep}
                   onToggleRequest={toggleLampRequest}
                   onRun={runSignal}
+                  onStep={stepSimulation}
                   onReset={handleReset}
+                  onExecutionModeChange={setExecutionMode}
                 />
                 <ArchitectureRulePanel
                   showWhyNot={showWhyNot}
@@ -161,6 +212,7 @@ export function AutosarLab() {
                     <ArchitectureVisualizer
                       simulationState={simulationState}
                       currentNodeId={currentNodeId}
+                      stepIndex={stepIndex}
                       lampRequest={lampRequest}
                       lampCommand={lampCommand}
                       cabinLampOn={cabinLampOn}
@@ -181,24 +233,32 @@ export function AutosarLab() {
 
               <div className="space-y-4">
                 {!studio.isOpen && (
-                  <ModuleDetailPanel
-                    layerId={selectedModuleId ? null : expandedLayerId}
-                    moduleId={selectedModuleId}
-                    lampCommand={lampCommand}
-                    onOpenSwc1Studio={
-                      expandedLayerId === "swc1" ||
-                      selectedModuleId === "swc1" ||
-                      selectedModuleId === "swc1_main"
-                        ? handleOpenStudio
-                        : undefined
-                    }
-                  />
+                  <>
+                    <StepExecutionPanel
+                      details={currentStepDetails}
+                      isIdle={isExecutionIdle}
+                    />
+                    <ModuleDetailPanel
+                      layerId={selectedModuleId ? null : expandedLayerId}
+                      moduleId={selectedModuleId}
+                      lampCommand={lampCommand}
+                      onOpenSwc1Studio={
+                        expandedLayerId === "swc1" ||
+                        selectedModuleId === "swc1" ||
+                        selectedModuleId === "swc1_main"
+                          ? handleOpenStudio
+                          : undefined
+                      }
+                    />
+                  </>
                 )}
                 <SignalInspector
                   lampRequest={lampRequest}
                   lampCommand={lampCommand}
                   currentNodeId={currentNodeId}
                   simulationState={simulationState}
+                  stepIndex={stepIndex}
+                  currentStepDetails={currentStepDetails}
                   studioOpen={studio.isOpen}
                   studioSignalLocation={studio.signalLocation}
                 />

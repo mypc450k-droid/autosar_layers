@@ -4,10 +4,15 @@ import type { LampValue, SimulationState } from "@/lib/autosar/types";
 interface SignalStatusProps {
   simulationState: SimulationState;
   lampCommand: LampValue;
+  stepIndex?: number;
 }
 
-export function SignalStatus({ simulationState, lampCommand }: SignalStatusProps) {
-  const status = getSignalStatus(simulationState, lampCommand);
+export function SignalStatus({
+  simulationState,
+  lampCommand,
+  stepIndex = -1,
+}: SignalStatusProps) {
+  const status = getSignalStatus(simulationState, lampCommand, stepIndex);
 
   if (!status) {
     return (

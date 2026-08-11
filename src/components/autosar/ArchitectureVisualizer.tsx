@@ -12,7 +12,10 @@ import type {
   SignalPathNodeId,
   SimulationState,
 } from "@/lib/autosar/types";
-import { simulationStateToNodeId } from "@/lib/autosar/simulation";
+import {
+  getNodeExecutionPhase,
+  simulationStateToNodeId,
+} from "@/lib/autosar/simulation";
 import { LayerBlock } from "./LayerBlock";
 import { SignalConnector } from "./SignalConnector";
 import { ExplorerControls } from "./ExplorerControls";
@@ -20,6 +23,7 @@ import { ExplorerControls } from "./ExplorerControls";
 interface ArchitectureVisualizerProps {
   simulationState: SimulationState;
   currentNodeId: SignalPathNodeId | null;
+  stepIndex: number;
   lampRequest: LampValue;
   lampCommand: LampValue;
   cabinLampOn: boolean;
@@ -52,6 +56,7 @@ function getPathIndex(nodeId: SignalPathNodeId): number {
 export function ArchitectureVisualizer({
   simulationState,
   currentNodeId,
+  stepIndex,
   lampRequest,
   lampCommand,
   cabinLampOn,
@@ -70,8 +75,6 @@ export function ArchitectureVisualizer({
     currentNodeId ?? simulationStateToNodeId(simulationState);
   const activeIndex =
     activeNodeId !== null ? getPathIndex(activeNodeId) : -1;
-  const isSimulating =
-    simulationState !== "idle" && simulationState !== "completed";
 
   const activeModuleIds = getActiveModulesForSimulation(
     currentNodeId,
@@ -102,25 +105,23 @@ export function ArchitectureVisualizer({
       {visiblePath.map((nodeId) => {
         const node = AUTOSAR_NODES[nodeId];
         const pathIndex = SIGNAL_PATH.indexOf(nodeId);
-        const isCurrent =
-          activeNodeId === nodeId &&
-          simulationState !== "idle" &&
-          simulationState !== "running";
-        const isCompleted =
-          activeIndex > pathIndex ||
-          (simulationState === "completed" &&
-            pathIndex <= SIGNAL_PATH.length - 1);
-        const isActive = activeIndex >= pathIndex && simulationState !== "idle";
+        const executionPhase = getNodeExecutionPhase(
+          nodeId,
+          stepIndex,
+          simulationState
+        );
         const isSelected = expandedLayerId === nodeId;
         const isExpanded = viewMode === "explore" && isSelected;
         const showModules = viewMode === "explore";
 
-        const connectorCompleted = activeIndex > pathIndex;
-        const connectorActive = activeIndex === pathIndex && isSimulating;
+        const connectorCompleted =
+          executionPhase === "completed" ||
+          (activeIndex > pathIndex && simulationState !== "idle");
+        const connectorActive =
+          executionPhase === "current" ||
+          (simulationState === "running" && pathIndex === 0);
         const connectorTraveling =
-          activeNodeId === nodeId &&
-          isSimulating &&
-          pathIndex < SIGNAL_PATH.length - 1;
+          connectorActive && pathIndex < SIGNAL_PATH.length - 1;
 
         const displayName =
           viewMode === "overview" ? getOverviewLabel(nodeId) : node.name;
@@ -133,15 +134,10 @@ export function ArchitectureVisualizer({
               name={node.name}
               displayName={displayName}
               subtitle={NODE_SUBTITLES[nodeId]}
-              isActive={isActive}
-              isCurrent={
-                isCurrent || (simulationState === "running" && pathIndex === 0)
-              }
-              isCompleted={isCompleted && !isCurrent}
+              executionPhase={executionPhase}
               isSelected={isSelected}
               isExpanded={isExpanded}
               showModules={showModules}
-              simulationState={simulationState}
               showSwcDetails={nodeId === "swc1"}
               lampRequest={lampRequest}
               lampCommand={lampCommand}

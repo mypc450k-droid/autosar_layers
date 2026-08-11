@@ -21,8 +21,8 @@ export function TraceLog({ events }: TraceLogProps) {
       <div className="max-h-40 overflow-y-auto overflow-x-hidden font-mono text-xs leading-relaxed sm:max-h-48">
         {events.length === 0 ? (
           <p className="text-[var(--autosar-muted)]">
-            <span className="text-[var(--autosar-border)]">$</span> awaiting
-            signal run...
+            <span className="text-[var(--autosar-border)]">$</span> No execution
+            yet. Use STEP or RUN SIGNAL to begin.
           </p>
         ) : (
           <ul className="space-y-1.5">

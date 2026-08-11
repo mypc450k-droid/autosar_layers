@@ -1,4 +1,4 @@
-import type { LampValue, SimulationState } from "@/lib/autosar/types";
+import type { LampValue } from "@/lib/autosar/types";
 import type { AutosarModuleId, SignalPathNodeId } from "@/lib/autosar/types";
 import { LayerIcon } from "./LayerIcon";
 import { LayerModulesGrid } from "./LayerModulesGrid";
@@ -9,13 +9,10 @@ interface LayerBlockProps {
   name: string;
   displayName?: string;
   subtitle?: string;
-  isActive: boolean;
-  isCurrent: boolean;
-  isCompleted: boolean;
+  executionPhase: "none" | "pending" | "current" | "completed";
   isSelected: boolean;
   isExpanded: boolean;
   showModules: boolean;
-  simulationState: SimulationState;
   showSwcDetails?: boolean;
   lampRequest?: LampValue;
   lampCommand?: LampValue;
@@ -28,19 +25,23 @@ interface LayerBlockProps {
 }
 
 function getLayerStatus(
-  isCurrent: boolean,
-  isCompleted: boolean,
-  isSelected: boolean,
-  simulationState: SimulationState
+  executionPhase: LayerBlockProps["executionPhase"],
+  isSelected: boolean
 ): { label: string; className: string } {
-  if (isCurrent) {
-    return { label: "● ACTIVE", className: "text-[var(--autosar-signal)]" };
+  if (executionPhase === "current") {
+    return {
+      label: "● CURRENT EXECUTION",
+      className: "text-[var(--autosar-success)]",
+    };
   }
   if (isSelected) {
     return { label: "● SELECTED", className: "text-[var(--autosar-violet)]" };
   }
-  if (isCompleted || simulationState === "completed") {
-    return { label: "✓ DONE", className: "text-[var(--autosar-success)]" };
+  if (executionPhase === "completed") {
+    return { label: "✓ COMPLETED", className: "text-[var(--autosar-success)]" };
+  }
+  if (executionPhase === "pending") {
+    return { label: "○ PENDING", className: "text-[var(--autosar-muted)]" };
   }
   return { label: "● READY", className: "text-[var(--autosar-muted)]" };
 }
@@ -51,13 +52,10 @@ export function LayerBlock({
   name,
   displayName,
   subtitle,
-  isActive,
-  isCurrent,
-  isCompleted,
+  executionPhase,
   isSelected,
   isExpanded,
   showModules,
-  simulationState,
   showSwcDetails = false,
   lampRequest = "OFF",
   lampCommand = "OFF",
@@ -68,13 +66,11 @@ export function LayerBlock({
   onModuleClick,
   onOpenStudio,
 }: LayerBlockProps) {
-  const status = getLayerStatus(
-    isCurrent,
-    isCompleted,
-    isSelected,
-    simulationState
-  );
+  const status = getLayerStatus(executionPhase, isSelected);
   const title = displayName ?? name;
+  const isCurrent = executionPhase === "current";
+  const isCompleted = executionPhase === "completed";
+  const isPending = executionPhase === "pending";
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -83,13 +79,13 @@ export function LayerBlock({
         onClick={() => onClick(id)}
         className={[
           "autosar-layer-block group relative w-full max-w-lg text-left",
-          isCurrent ? "autosar-layer-current" : "",
-          isSelected && !isCurrent ? "border-[var(--autosar-violet)] shadow-[0_0_20px_rgba(139,92,246,0.15)]" : "",
-          isCompleted && !isCurrent && !isSelected ? "autosar-layer-completed" : "",
-          isActive && !isCurrent && !isSelected ? "autosar-layer-active" : "",
-          !isActive && !isCompleted && !isCurrent && !isSelected
-            ? "autosar-layer-idle"
+          isCurrent ? "autosar-layer-exec-current" : "",
+          isSelected && !isCurrent
+            ? "border-[var(--autosar-violet)] shadow-[0_0_20px_rgba(139,92,246,0.15)]"
             : "",
+          isCompleted && !isCurrent && !isSelected ? "autosar-layer-completed" : "",
+          isPending && !isSelected ? "autosar-layer-pending" : "",
+          executionPhase === "none" && !isSelected ? "autosar-layer-idle" : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -121,7 +117,7 @@ export function LayerBlock({
           </div>
           {isCurrent && (
             <span
-              className="autosar-signal-pulse h-2.5 w-2.5 rounded-full bg-[var(--autosar-signal)] shadow-[0_0_10px_var(--autosar-glow)]"
+              className="autosar-signal-pulse h-2.5 w-2.5 rounded-full bg-[var(--autosar-success)] shadow-[0_0_10px_rgba(0,255,136,0.6)]"
               aria-hidden="true"
             />
           )}

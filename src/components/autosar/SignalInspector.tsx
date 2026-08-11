@@ -6,6 +6,7 @@ import type {
   LampValue,
   SignalPathNodeId,
   SimulationState,
+  StepExecutionDetails,
   StudioSignalLocation,
 } from "@/lib/autosar/types";
 
@@ -14,6 +15,8 @@ interface SignalInspectorProps {
   lampCommand: LampValue;
   currentNodeId: SignalPathNodeId | null;
   simulationState: SimulationState;
+  stepIndex: number;
+  currentStepDetails: StepExecutionDetails | null;
   studioOpen?: boolean;
   studioSignalLocation?: StudioSignalLocation;
 }
@@ -74,18 +77,22 @@ export function SignalInspector({
   lampCommand,
   currentNodeId,
   simulationState,
+  stepIndex,
+  currentStepDetails,
   studioOpen = false,
   studioSignalLocation = null,
 }: SignalInspectorProps) {
   const currentIndex =
     currentNodeId !== null ? SIGNAL_PATH.indexOf(currentNodeId) : -1;
-  const signalStatus = getSignalStatus(simulationState, lampCommand);
+  const signalStatus = getSignalStatus(simulationState, lampCommand, stepIndex);
   const studioDetail = getStudioSignalDetail(
     studioOpen,
     studioSignalLocation,
     lampRequest,
     lampCommand
   );
+
+  const stepDetail = !studioOpen && currentStepDetails ? currentStepDetails : null;
 
   return (
     <aside className="panel-enter">
@@ -128,18 +135,62 @@ export function SignalInspector({
           </div>
         )}
 
+        {stepDetail && (
+          <div className="mb-4 rounded border border-[var(--autosar-success)]/30 bg-[rgba(0,255,136,0.05)] p-3">
+            <p className="mb-2 font-mono text-[9px] uppercase text-[var(--autosar-success)]">
+              Step {stepDetail.stepNumber} / {stepDetail.totalSteps} — Educational simulation
+            </p>
+            <dl className="space-y-2 font-mono text-xs">
+              <div>
+                <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Current</dt>
+                <dd className="text-[var(--autosar-success)]">{stepDetail.title}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Signal</dt>
+                <dd>{stepDetail.signal}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Value</dt>
+                <dd className="text-[var(--autosar-signal)]">
+                  {stepDetail.displayValue ?? stepDetail.value}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Action</dt>
+                <dd>{stepDetail.action}</dd>
+              </div>
+              {stepDetail.moduleHint && (
+                <div>
+                  <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Module</dt>
+                  <dd>{stepDetail.moduleHint}</dd>
+                </div>
+              )}
+              {stepDetail.resourceHint && (
+                <div>
+                  <dt className="text-[10px] uppercase text-[var(--autosar-muted)]">Resource</dt>
+                  <dd>{stepDetail.resourceHint}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        )}
+
         <dl className="space-y-3 font-mono text-xs">
           <div>
             <dt className="text-[10px] uppercase tracking-widest text-[var(--autosar-muted)]">
               Signal
             </dt>
-            <dd className="mt-0.5 text-[var(--autosar-text)]">LampCommand</dd>
+            <dd className="mt-0.5 text-[var(--autosar-text)]">
+              {stepDetail?.signal ?? "LampCommand"}
+            </dd>
           </div>
           <div>
             <dt className="text-[10px] uppercase tracking-widest text-[var(--autosar-muted)]">
               Value
             </dt>
-            <dd className="mt-0.5 text-[var(--autosar-signal)]">{lampCommand}</dd>
+            <dd className="mt-0.5 text-[var(--autosar-signal)]">
+              {stepDetail?.displayValue ?? stepDetail?.value ?? lampCommand}
+            </dd>
           </div>
           <div>
             <dt className="text-[10px] uppercase tracking-widest text-[var(--autosar-muted)]">
@@ -171,7 +222,9 @@ export function SignalInspector({
                 <dt className="text-[10px] uppercase tracking-widest text-[var(--autosar-muted)]">
                   Next
                 </dt>
-                <dd className="mt-0.5">{signalStatus.next ?? "—"}</dd>
+                <dd className="mt-0.5">
+                  {stepDetail?.nextStepTitle ?? signalStatus.next ?? "—"}
+                </dd>
               </div>
             </>
           )}
@@ -185,9 +238,15 @@ export function SignalInspector({
             {SIGNAL_PATH.map((nodeId, index) => {
               const shortName =
                 PATH_SHORT_NAMES[nodeId] ?? AUTOSAR_NODES[nodeId].name;
-              const isPast = currentIndex > index;
-              const isCurrent = currentIndex === index && !studioOpen;
-              const marker = isCurrent ? "● CURRENT" : isPast ? "✓" : "○";
+              const stepForNode = stepIndex === index;
+              const isPast = stepIndex > index || simulationState === "completed";
+              const isCurrent =
+                (stepForNode || currentIndex === index) && !studioOpen;
+              const marker = isCurrent
+                ? "● CURRENT"
+                : isPast
+                  ? "✓"
+                  : "○";
 
               return (
                 <li
@@ -195,7 +254,7 @@ export function SignalInspector({
                   className={[
                     "flex items-center justify-between",
                     isCurrent
-                      ? "text-[var(--autosar-signal)]"
+                      ? "text-[var(--autosar-success)]"
                       : isPast
                         ? "text-[var(--autosar-success)]"
                         : "text-[var(--autosar-muted)]",

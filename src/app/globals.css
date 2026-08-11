@@ -125,8 +125,22 @@ body {
   transform: scale(1.02);
 }
 
+.autosar-layer-exec-current {
+  border-color: var(--autosar-success);
+  box-shadow:
+    0 0 0 2px var(--autosar-success),
+    0 0 28px rgba(0, 255, 136, 0.45),
+    inset 0 0 24px rgba(0, 255, 136, 0.08);
+  transform: scale(1.02);
+}
+
 .autosar-layer-completed {
   border-color: rgba(0, 255, 136, 0.25);
+  opacity: 0.92;
+}
+
+.autosar-layer-pending {
+  opacity: 0.55;
 }
 
 @keyframes autosar-pulse {
