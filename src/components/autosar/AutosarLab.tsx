@@ -113,7 +113,8 @@ export function AutosarLab() {
       currentNodeId &&
       simulationState !== "idle" &&
       !studio.isOpen &&
-      !applicationLayer.isOpen
+      !applicationLayer.isOpen &&
+      !rteLayer.isOpen
     ) {
       expandLayer(currentNodeId);
       const primaryModule = SIMULATION_LAYER_MODULE[currentNodeId];
@@ -128,6 +129,7 @@ export function AutosarLab() {
     selectModule,
     studio.isOpen,
     applicationLayer.isOpen,
+    rteLayer.isOpen,
   ]);
 
   useEffect(() => {

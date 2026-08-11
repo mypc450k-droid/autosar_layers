@@ -157,6 +157,7 @@ export function ArchitectureVisualizer({
               onClick={onLayerClick}
               onModuleClick={onModuleClick}
               onOpenStudio={nodeId === "swc1" ? onOpenSwc1Studio : undefined}
+              onOpenRteLayer={nodeId === "rte" ? onOpenRteLayer : undefined}
             />
             {nodeId === "swc1" && onOpenApplicationLayer && (
               <button

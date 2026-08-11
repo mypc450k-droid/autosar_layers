@@ -22,6 +22,7 @@ interface LayerBlockProps {
   onClick: (id: SignalPathNodeId) => void;
   onModuleClick: (moduleId: AutosarModuleId) => void;
   onOpenStudio?: () => void;
+  onOpenRteLayer?: () => void;
 }
 
 function getLayerStatus(
@@ -65,6 +66,7 @@ export function LayerBlock({
   onClick,
   onModuleClick,
   onOpenStudio,
+  onOpenRteLayer,
 }: LayerBlockProps) {
   const status = getLayerStatus(executionPhase, isSelected);
   const title = displayName ?? name;
@@ -163,6 +165,19 @@ export function LayerBlock({
             activeModuleIds={activeModuleIds}
             onModuleClick={onModuleClick}
           />
+        )}
+
+        {id === "rte" && (isExpanded || isSelected) && onOpenRteLayer && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenRteLayer();
+            }}
+            className="mt-3 w-full rounded border border-[var(--autosar-signal)]/50 px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-[var(--autosar-signal)] hover:bg-[rgba(0,212,255,0.08)]"
+          >
+            Enter RTE Layer
+          </button>
         )}
 
         {id === "cabin-lamp" && (
